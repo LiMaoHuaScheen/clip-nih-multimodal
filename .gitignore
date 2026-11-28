@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pt
+*.pth
+*.bin
+*.npy
+hf_cache/
+chest_data/
+data/
+.DS_Store
