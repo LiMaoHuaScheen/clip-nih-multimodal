@@ -55,6 +55,27 @@ CLIP weights are auto-downloaded from hf-mirror by `code/download_data.py`.
 - **Extreme class imbalance.** Hernia (60), Fibrosis (173) - macro-F1 stays low even with fine-tuning.
 - **CLIP is not a radiology model.** Fine-tuning a 151M-param contrastive vision-language model on 5,243 training images is far below the compute budget of domain-specific radiology models (CheXNet, BiomedCLIP, etc.); the +0.20 AUC over zero-shot is expected but not competitive with supervised DenseNet (0.7427 macro-AUC, see `nih-chest-multilabel`).
 
+## Few-Shot Data Efficiency (Linear Probe vs LoRA)
+
+To study how much training data CLIP adaptation actually needs on chest X-rays, we subsample the 5,243-image train split to k ∈ {100, 500, 1000, 2000, 5243} (stratified, seed=42) and train both a frozen-feature linear probe and a LoRA (r=8) head at each k.
+
+| k (train samples) | Linear probe AUC | LoRA AUC | Δ (LoRA - Linear) |
+|---|---|---|---|
+| 100 | 0.5651 | 0.4996 | **-0.0655** |
+| 500 | 0.5857 | 0.6407 | **+0.0550** |
+| 1000 | 0.6161 | 0.6772 | **+0.0611** |
+| 2000 | 0.6483 | 0.6704 | +0.0221 |
+| 5243 (full) | 0.6863 | **0.7075** | +0.0211 |
+
+**Crossover point ≈ k=200-500.** Below ~200 samples, LoRA (302K trainable params) overfits and the frozen-feature linear head is more robust. Above k=500, LoRA consistently outperforms linear probe by +0.02 to +0.06 AUC, and its advantage is largest at intermediate data sizes (k=500-1000). At full data (k=5243), both converge to their best: LoRA 0.7075, linear 0.6863.
+
+This is exactly the expected PEFT behavior: parameter-efficient fine-tuning pays a small data cost at the low-data regime but unlocks higher asymptotic performance.
+
+- `figures/fewshot_curve.png` - two-panel figure: AUC vs k (left) and LoRA-linear delta (right)
+- `code/train_clip_fewshot.py` - reproducible few-shot experiment
+- `code/plot_clip_fewshot.py` - regenerates `figures/fewshot_curve.png`
+
 ## License
 
 MIT
+
